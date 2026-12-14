@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: sqx-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:create_app --factory --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: SQX_CORS_ORIGINS
+        value: '["*"]'
+      - key: SQX_DEFAULT_PROVIDER
+        value: demo
+
+  - type: web
+    name: shanquantx-terminal
+    runtime: static
+    buildCommand: npm ci && npm run build:web
+    staticPublishPath: ./dist
+    envVars:
+      - key: VITE_SQX_API
+        fromService:
+          type: web
+          name: sqx-api
+          envVarKey: RENDER_EXTERNAL_URL
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
